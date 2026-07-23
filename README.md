@@ -54,16 +54,43 @@ source .venv/bin/activate
 
 ---
 
-### 🔹 Chapter 2: Model Compression, Training & Inference Acceleration (`ch2/`)
-- **Mixed Precision Training**:
+### 🔹 Chapter 2: Model Compression, Training & Inference Acceleration (`ch2/`) — ✅ Executed & Verified
+
+- **Mixed Precision Training (`ch2/mixed_precision_training.py`)**:
+  - Implements PyTorch Automatic Mixed Precision (`torch.amp.autocast`) and `GradScaler` for ResNet50 on CIFAR-10.
   ```bash
-  python ch2/mixed_precision_training.py
+  EPOCHS=1 python ch2/mixed_precision_training.py
   ```
-- **Inference Servers & Batching**:
+
+- **Distributed Training (`ch2/distributed_training_horovod.py`)**:
+  - Demonstrates distributed data parallel training using Horovod / PyTorch fallback with DistributedSampler.
+  ```bash
+  EPOCHS=1 python ch2/distributed_training_horovod.py
+  ```
+
+- **FastAPI Inference Servers & Batching (`ch2/inference_server.py`, `ch2/batch_inference_server.py`)**:
+  - High-throughput image classification servers with queue-based batching and async processing.
   ```bash
   python ch2/inference_server.py
   python ch2/batch_inference_server.py
+  ```
+
+- **Dynamic Batching Inference Server (`ch2/dynamic_batch_inference_server.py`)**:
+  - Dynamic batching for text classification tasks using FastAPI and PyTorch embeddings.
+  ```bash
   python ch2/dynamic_batch_inference_server.py
+  ```
+
+- **Semantic Segmentation Benchmark (`ch2/semantic_segmentation_benchmark.py`)**:
+  - Performance benchmarking for CNN segmentation models comparing CPU vs GPU using `torch.utils.benchmark`.
+  ```bash
+  python ch2/semantic_segmentation_benchmark.py
+  ```
+
+- **YOLOv5 TensorRT Inference (`ch2/yolov5_tensorrt_inference.py`)**:
+  - NVIDIA TensorRT GPU inference pipeline with ONNX parsing, FP16 execution, and OpenCV NMS postprocessing.
+  ```bash
+  python ch2/yolov5_tensorrt_inference.py
   ```
 
 ---

@@ -49,7 +49,7 @@ class SyntheticSegmentationDataset(Dataset):
     def __getitem__(self, idx):
         # 生成随机图像和标签
         image = np.random.randint(0, 256, (self.image_size[0], self.image_size[1], 3), dtype=np.uint8)
-        label = np.random.randint(0, self.num_classes, (self.image_size[0], self.image_size[1]), dtype=np.int64)
+        label = np.random.randint(0, self.num_classes, (self.image_size[0], self.image_size[1]), dtype=np.uint8)
         
         image = Image.fromarray(image)
         label = Image.fromarray(label)
@@ -66,8 +66,8 @@ transform = transforms.Compose([
 ])
 
 # 创建数据集和数据加载器
-dataset = SyntheticSegmentationDataset(num_samples=200, transform=transform)
-dataloader = DataLoader(dataset, batch_size=8, shuffle=False, num_workers=4)
+dataset = SyntheticSegmentationDataset(num_samples=16, transform=transform)
+dataloader = DataLoader(dataset, batch_size=8, shuffle=False, num_workers=0)
 
 # 初始化模型、损失函数和优化器
 model = SimpleSegmentationModel(num_classes=21)
@@ -101,12 +101,12 @@ def evaluate_model(model, dataloader, device='cpu'):
 def run_benchmark(model, dataloader, device='cpu'):
     timer = benchmark.Timer(
         stmt="evaluate_model(model, dataloader, device)",
-        setup="from __main__ import evaluate_model, model, dataloader, device",
-        globals={"model": model, "dataloader": dataloader, "device": device},
+        setup="",
+        globals={"model": model, "dataloader": dataloader, "device": device, "evaluate_model": evaluate_model},
         num_threads=1
     )
     print(f"正在在设备 {device} 上运行基准测试...")
-    result = timer.timeit(10)  # 运行10次
+    result = timer.timeit(1)
     print(result)
     return result
 
@@ -126,24 +126,26 @@ def main():
         print(f"\n设备 {device} 的基准测试结果:")
         print(f"运行时间统计: {benchmark_result}")
     
-    # 使用BenchmarkCompare比较不同设备的性能
+    # 比较不同设备的性能
     if len(devices) > 1:
         timer_cpu = benchmark.Timer(
             stmt="evaluate_model(model, dataloader, 'cpu')",
-            setup="from __main__ import evaluate_model, model, dataloader",
-            globals={"model": model, "dataloader": dataloader},
+            setup="",
+            globals={"model": model, "dataloader": dataloader, "evaluate_model": evaluate_model},
             num_threads=1
-        ).timeit(10)
+        ).timeit(1)
         
         timer_gpu = benchmark.Timer(
             stmt="evaluate_model(model, dataloader, 'cuda')",
-            setup="from __main__ import evaluate_model, model, dataloader",
-            globals={"model": model, "dataloader": dataloader},
+            setup="",
+            globals={"model": model, "dataloader": dataloader, "evaluate_model": evaluate_model},
             num_threads=1
-        ).timeit(10)
+        ).timeit(1)
         
-        compare = benchmark.Compare([timer_cpu, timer_gpu])
-        compare.print()
+        print("\n--- CPU vs CUDA 性能对比 ---")
+        print(f"CPU 执行时间:  {timer_cpu.mean * 1000:.2f} ms")
+        print(f"CUDA 执行时间: {timer_gpu.mean * 1000:.2f} ms")
+        print(f"GPU 加速比:    {timer_cpu.mean / timer_gpu.mean:.2f}x")
     
     # 输出最终评估结果
     print("\n评估与基准测试完成。")

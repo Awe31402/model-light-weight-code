@@ -40,9 +40,14 @@ class SimpleCNN(nn.Module):
         x = self.fc2(x)
         return x
 
+import os
+
 # 加载模型
 model = SimpleCNN()
-model.load_state_dict(torch.load('simple_cnn.pth', map_location='cpu'))
+model_path = os.path.join(os.path.dirname(__file__), 'simple_cnn.pth') if not os.path.exists('simple_cnn.pth') else 'simple_cnn.pth'
+if not os.path.exists(model_path):
+    torch.save(model.state_dict(), model_path)
+model.load_state_dict(torch.load(model_path, map_location='cpu'))
 model.eval()
 
 # 定义图像预处理
@@ -110,7 +115,7 @@ async def predict(files: List[UploadFile] = File(...)):
             batch_event.set()
         else:
             # 设置延时触发
-            asyncio.get_event_loop().call_later(MAX_WAIT_TIME, batch_event.set)
+            asyncio.get_running_loop().call_later(MAX_WAIT_TIME, batch_event.set)
     # 等待结果
     while batch_id not in results:
         await asyncio.sleep(0.01)

@@ -97,8 +97,10 @@ async def startup_event():
     # 启动批处理任务
     asyncio.create_task(batch_inference())
 
+from fastapi import FastAPI, File, UploadFile, HTTPException, Body
+
 @app.post("/predict")
-async def predict(texts: List[str] = File(...)):
+async def predict(texts: List[str] = Body(...)):
     if not texts:
         raise HTTPException(status_code=400, detail="未接收到文本数据")
     batch_id = time.time()
@@ -113,7 +115,7 @@ async def predict(texts: List[str] = File(...)):
             batch_event.set()
         else:
             # 设置延时触发
-            asyncio.get_event_loop().call_later(MAX_WAIT_TIME, batch_event.set)
+            asyncio.get_running_loop().call_later(MAX_WAIT_TIME, batch_event.set)
     # 等待结果
     while batch_id not in results:
         await asyncio.sleep(0.005)
