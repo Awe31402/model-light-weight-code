@@ -1,0 +1,6 @@
+2026-07-23 05:36:21,459 INFO [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5001
+2026-07-23 05:36:21,459 INFO [33mPress CTRL+C to quit[0m
+2026-07-23 05:36:23,460 INFO 127.0.0.1 - - [23/Jul/2026 05:36:23] "GET /health HTTP/1.1" 200 -
+2026-07-23 05:36:23,691 INFO Prediction successful: [['n01910747', 'jellyfish', 0.6939210891723633], ['n06359193', 'web_site', 0.03669774904847145], ['n01770393', 'scorpion', 0.025334380567073822], ['n04286575', 'spotlight', 0.017059138044714928], ['n02708093', 'analog_clock', 0.010993916541337967]]
+2026-07-23 05:36:23,691 INFO 127.0.0.1 - - [23/Jul/2026 05:36:23] "POST /predict HTTP/1.1" 200 -

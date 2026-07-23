@@ -87,8 +87,8 @@ if __name__ == "__main__":
 # requirements.txt
 # Python依赖库列表
 
-fastapi
-uvicorn
+# fastapi
+# uvicorn
 # tensorflow==2.12.0
-numpy
+# numpy
 # 1.4.2 云计算与边缘计算

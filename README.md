@@ -26,17 +26,31 @@ source .venv/bin/activate
 
 ## 📁 2. Chapter Overview & Execution Examples
 
-### 🔹 Chapter 1: Model Deployment & Kubernetes Infrastructure (`ch1/`)
-- **FastAPI Deployment**:
+### 🔹 Chapter 1: Model Deployment & Kubernetes Infrastructure (`ch1/`) — ✅ Executed & Verified
+
+- **FastAPI Deployment (`ch1/deploy_deepseek_v3.py`)**:
+  - Serves DeepSeek-V3 / TensorFlow SavedModel via FastAPI on port 8000.
+  - Endpoints: `GET /health` and `POST /predict`.
   ```bash
-  source .venv/bin/activate
-  python ch1/deploy_deepseek_v3.py
+  MODEL_PATH=/tmp/deepseek_v3 python ch1/deploy_deepseek_v3.py
   ```
-- **Cloud & Model Maintenance**:
+
+- **Cloud & Edge Model Serving (`ch1/cloud_server.py`)**:
+  - Provides Flask API endpoint on port 5000 (`POST /predict`) with MobileNetV2 and TFLite edge model execution.
+  - Pre-generated model & asset: `ch1/mobilenet_v2.tflite` and `ch1/example.jpg`.
   ```bash
   python ch1/cloud_server.py
+  ```
+
+- **Model Maintenance & Monitoring (`ch1/model_maintenance.py`)**:
+  - Integrates Flask ResNet50 inference server (port 5001) with Prometheus metrics exporter (port 8000) and automated system monitoring.
+  - Endpoints: `GET /health`, `POST /predict`, `GET http://localhost:8000/metrics`.
+  ```bash
   python ch1/model_maintenance.py
   ```
+
+- **Containerization & Kubernetes (`ch1/Dockerfile`, `ch1/deployment.yaml`)**:
+  - Docker build definition and 3-manifest Kubernetes deployment (Deployment, Service, PVC). Validated with YAML parser.
 
 ---
 

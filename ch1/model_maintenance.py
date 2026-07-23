@@ -58,7 +58,8 @@ def decode_predictions(preds, top=5):
     """
     解码模型的预测结果
     """
-    return tf.keras.applications.resnet50.decode_predictions(preds.numpy(), top=top)[0]
+    raw = tf.keras.applications.resnet50.decode_predictions(preds.numpy() if hasattr(preds, 'numpy') else preds, top=top)[0]
+    return [[str(c), str(label), float(p)] for c, label, p in raw]
 
 @app.route('/predict', methods=['POST'])
 @REQUEST_TIME.time()
@@ -78,7 +79,7 @@ def predict():
         return jsonify({'error': 'No selected file'}), 400
     try:
         img = preprocess_image(file.read())
-        preds = model.predict(img)
+        preds = model(img)
         results = decode_predictions(preds)
         logging.info(f'Prediction successful: {results}')
         return jsonify({'predictions': results})
