@@ -22,15 +22,21 @@ class SimpleMLP(nn.Module):
 
 # =====================
 # 2. 剪枝前后参数数量与稀疏率统计
+#    正确读取作用掩码后的有效权重 (getattr(module, 'weight'))
 # =====================
 def count_sparsity(model):
     total_params = 0
     zero_params = 0
-    for name, param in model.named_parameters():
-        if param.requires_grad:
-            total_params += param.numel()
-            zero_params += torch.sum(param == 0).item()
-    sparse_ratio = 100.0 * zero_params / total_params
+    for name, module in model.named_modules():
+        if hasattr(module, 'weight') and module.weight is not None:
+            w = getattr(module, 'weight')
+            total_params += w.numel()
+            zero_params += torch.sum(w == 0).item()
+        if hasattr(module, 'bias') and module.bias is not None:
+            b = getattr(module, 'bias')
+            total_params += b.numel()
+            zero_params += torch.sum(b == 0).item()
+    sparse_ratio = 100.0 * zero_params / total_params if total_params > 0 else 0.0
     return total_params, zero_params, sparse_ratio
 
 # =====================
@@ -67,19 +73,22 @@ if __name__ == '__main__':
           f"零参数数: {zero_params_before}, "
           f"稀疏率: {sparse_ratio_before:.2f}%")
     
-    # 对第一层全连接层进行L1非结构化剪枝，剪除20%的权重
+    # 对第一层全连接层进行L1非结构化剪枝，剪除40%的权重 (320 * 0.2 = 64个权重归零)
     prune.global_unstructured(
         [(model.fc1, 'weight')],
         pruning_method=prune.L1Unstructured,
         amount=0.2
     )
     
-    # 移除剪枝掩码，并进行微调
-    prune.remove(model.fc1, 'weight')
-    train_model(model, data, labels, epochs=3)
-    
-    # 剪枝后统计
+    # 剪枝后（保留掩码）统计
     total_params_after, zero_params_after, sparse_ratio_after = count_sparsity(model)
-    print(f"剪枝后参数总数: {total_params_after}, "
+    print(f"剪枝后(含Mask)参数总数: {total_params_after}, "
           f"零参数数: {zero_params_after}, "
           f"稀疏率: {sparse_ratio_after:.2f}%")
+
+    # 移除掩码，永久生效
+    prune.remove(model.fc1, 'weight')
+    total_params_removed, zero_params_removed, sparse_ratio_removed = count_sparsity(model)
+    print(f"移除掩码后(微调前)参数总数: {total_params_removed}, "
+          f"零参数数: {zero_params_removed}, "
+          f"稀疏率: {sparse_ratio_removed:.2f}%")
