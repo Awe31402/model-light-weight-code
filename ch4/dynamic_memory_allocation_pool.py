@@ -10,8 +10,10 @@ class DeepNet(nn.Module):
         self.layers = nn.Sequential(
             nn.Conv2d(3, 64, kernel_size=3, padding=1),
             nn.ReLU(),
+            nn.MaxPool2d(2, 2),
             nn.Conv2d(64, 128, kernel_size=3, padding=1),
             nn.ReLU(),
+            nn.MaxPool2d(2, 2),
             nn.Conv2d(128, 256, kernel_size=3, padding=1),
             nn.ReLU(),
             nn.Flatten(),
@@ -52,7 +54,7 @@ time_default = end_time - start_time
 # 实现简单的内存池管理
 class SimpleMemoryPool:
     def __init__(self, size):
-        self.pool = torch.cuda.FloatTensor(size).fill_(0)
+        self.pool = torch.zeros(size, dtype=torch.float32, device='cuda')
         self.ptr = 0
         self.size = size
     
@@ -72,6 +74,7 @@ memory_pool = SimpleMemoryPool(int(1e7))
 # 重定义模型的前向传播，使用内存池分配显存
 class PooledDeepNet(DeepNet):
     def forward(self, x):
+        memory_pool.reset()
         # 使用内存池分配临时显存
         temp = memory_pool.allocate(x.numel())
         # 简单地将x复制到temp，模拟显存复用

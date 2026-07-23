@@ -15,11 +15,11 @@ class SimpleMLP(nn.Module):
         # x的形状: (N, T, C)
         # 先折叠T维和C维，然后再还原
         n, t, c = x.shape
-        x = x.view(n * t, c)
+        x = x.reshape(n * t, c)
         x = self.fc1(x)
         x = self.relu(x)
         x = self.fc2(x)
-        return x.view(n, t, -1)
+        return x.reshape(n, t, -1)
 
 # 创建模型实例并迁移到CPU
 model = SimpleMLP(input_dim=64, hidden_dim=128, output_dim=32).to('cpu')

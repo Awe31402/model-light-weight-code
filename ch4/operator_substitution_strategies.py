@@ -17,7 +17,8 @@ class StandardConv(nn.Module):
 class GroupedConv(nn.Module):
     def __init__(self, in_channels, out_channels, kernel_size=3, padding=1, groups=2):
         super(GroupedConv, self).__init__()
-        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size, padding=padding, groups=groups)
+        actual_groups = groups if in_channels % groups == 0 else 1
+        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size, padding=padding, groups=actual_groups)
         self.relu = nn.ReLU(inplace=True)
     
     def forward(self, x):

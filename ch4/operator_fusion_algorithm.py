@@ -33,9 +33,10 @@ class ConvReLU_Fused(nn.Module):
         return x
 
 # 自定义算子融合的图转换
-class ConvReLUFuser(fx.Transformer):
-    def call_module(self, target, args, kwargs):
-        return super().call_module(target, args, kwargs)
+class ConvReLUFuser:
+    def __init__(self, traced: fx.GraphModule):
+        self.module = traced
+        self.graph = traced.graph
     
     def transform(self):
         modules = dict(self.module.named_modules())
@@ -45,8 +46,8 @@ class ConvReLUFuser(fx.Transformer):
             node = nodes[i]
             next_node = nodes[i + 1]
             # 检查当前节点是否为Conv，且下一个节点为ReLU
-            if node.op == 'call_module' and isinstance(modules[node.target], nn.Conv2d):
-                if next_node.op == 'call_module' and isinstance(modules[next_node.target], nn.ReLU):
+            if node.op == 'call_module' and isinstance(modules.get(node.target), nn.Conv2d):
+                if next_node.op == 'call_module' and isinstance(modules.get(next_node.target), nn.ReLU):
                     # 获取Conv与ReLU模块
                     conv = modules[node.target]
                     relu = modules[next_node.target]
@@ -54,19 +55,17 @@ class ConvReLUFuser(fx.Transformer):
                     fused = ConvReLU_Fused(conv, relu)
                     fused_name = f"fused_{node.target}"
                     self.module.add_module(fused_name, fused)
-                    # 替换节点
-                    next_node.replace_all_uses_with(fused_name)
-                    # 删除原有模块
-                    del self.module._modules[node.target]
-                    del self.module._modules[next_node.target]
-                    # 更新图
-                    node.target = fused_name
-                    node.op = 'call_module'
-                    node.args = (node.args[0],)
-                    nodes.pop(i + 1)
+                    
+                    with self.graph.inserting_after(next_node):
+                        fused_node = self.graph.call_module(fused_name, args=node.args)
+                    next_node.replace_all_uses_with(fused_node)
+                    self.graph.erase_node(next_node)
+                    self.graph.erase_node(node)
+                    nodes = list(self.graph.nodes)
+                    continue
             i += 1
         self.graph.lint()
-        self.graph.compile()
+        self.module.recompile()
         return self.module
 
 # 初始化并打印原始模型

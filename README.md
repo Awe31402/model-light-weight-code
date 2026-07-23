@@ -153,11 +153,66 @@ source .venv/bin/activate
 
 ---
 
-### 🔹 Chapter 4: Computation Graph Optimization (`ch4/`)
-- **Operator Fusion & Memory Layout**:
+### 🔹 Chapter 4: Computation Graph Optimization (`ch4/`) — ✅ Executed & Verified
+
+- **Operator Fusion Principles (`ch4/operator_fusion_principles.py`)**:
+  - Fuses Conv2d + BatchNorm2d + ReLU into a single Conv2d layer by folding BN parameters ($\mathbf{w}_{\text{fused}}, \mathbf{b}_{\text{fused}}$).
+  ```bash
+  python ch4/operator_fusion_principles.py
+  ```
+
+- **Operator Fusion Algorithm via Torch FX (`ch4/operator_fusion_algorithm.py`)**:
+  - Implements graph-level Conv+ReLU operator fusion transformation using PyTorch FX (`torch.fx`).
+  ```bash
+  python ch4/operator_fusion_algorithm.py
+  ```
+
+- **Operator Fusion Benchmark (`ch4/operator_fusion_benchmark.py`)**:
+  - Performance benchmark comparing standard multi-layer CNN versus FX-fused Conv+ReLU model execution times.
   ```bash
   python ch4/operator_fusion_benchmark.py
+  ```
+
+- **Memory Access Layout & Strides (`ch4/memory_access_layout.py`)**:
+  - Benchmarks spatial memory locality comparing contiguous NCT layout vs non-contiguous NTC layout for MLP operations.
+  ```bash
+  python ch4/memory_access_layout.py
+  ```
+
+- **Tensor Memory Layout Principles (`ch4/tensor_layout_principles.py`)**:
+  - Compares channel-first (NCHW) vs channel-last (NHWC) memory layout performance in CNN forward passes.
+  ```bash
+  python ch4/tensor_layout_principles.py
+  ```
+
+- **Gradient Checkpointing & Memory Sharing (`ch4/gradient_checkpointing_memory_sharing.py`)**:
+  - Evaluates memory footprint reduction using PyTorch gradient checkpointing (`torch.utils.checkpoint`).
+  ```bash
   python ch4/gradient_checkpointing_memory_sharing.py
+  ```
+
+- **Memory Footprint Analysis (`ch4/memory_footprint_analysis.py`)**:
+  - Measures peak GPU memory allocation (`torch.cuda.max_memory_allocated`) for deep networks with activation recomputation.
+  ```bash
+  python ch4/memory_footprint_analysis.py
+  ```
+
+- **Dynamic Memory Allocation & Custom Memory Pool (`ch4/dynamic_memory_allocation_pool.py`)**:
+  - Implements a custom CUDA memory pool (`SimpleMemoryPool`) for zero-allocation tensor reuse during inference.
+  ```bash
+  python ch4/dynamic_memory_allocation_pool.py
+  ```
+
+- **Operator Substitution: Depthwise Separable Conv (`ch4/operator_substitution.py`)**:
+  - Replaces standard Conv2d with Depthwise Separable Convolutions to reduce FLOPs and parameter size.
+  ```bash
+  python ch4/operator_substitution.py
+  ```
+
+- **Operator Substitution Strategies: Grouped Conv (`ch4/operator_substitution_strategies.py`)**:
+  - Evaluates parameter reduction and inference speedup by substituting standard Conv2d with Grouped Convolutions.
+  ```bash
+  python ch4/operator_substitution_strategies.py
   ```
 
 ---

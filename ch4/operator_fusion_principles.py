@@ -30,11 +30,11 @@ class ConvBNReLU_Fused(nn.Module):
         if bn.affine:
             w = w * (bn.weight / torch.sqrt(bn.running_var + bn.eps)).reshape(-1, 1, 1, 1)
             b = bn.bias - bn.weight * bn.running_mean / torch.sqrt(bn.running_var + bn.eps)
-            self.fused_conv.bias = b
         else:
-            self.fused_conv.bias = bn.bias - bn.weight * bn.running_mean / torch.sqrt(bn.running_var + bn.eps)
+            b = - bn.running_mean / torch.sqrt(bn.running_var + bn.eps)
         
         self.fused_conv.weight.data = w
+        self.fused_conv.bias.data = b
         self.relu = relu
     
     def forward(self, x):
