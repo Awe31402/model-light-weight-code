@@ -1,0 +1,24 @@
+{
+  "fp32": {
+    "mode": "Standard Precision (FP32)",
+    "avg_epoch_time_sec": 0.7924494504928589,
+    "total_time_sec": 7.924494504928589,
+    "throughput_img_per_sec": 3154.7753594190026,
+    "peak_gpu_memory_mb": 528.54150390625,
+    "best_acc_pct": 12.2,
+    "final_test_loss": 3.211879301071167,
+    "inference_latency_ms": 8.02802324295044,
+    "inference_fps": 15944.149154326284
+  },
+  "amp": {
+    "mode": "Mixed Precision (AMP FP16)",
+    "avg_epoch_time_sec": 0.612741231918335,
+    "total_time_sec": 6.12741231918335,
+    "throughput_img_per_sec": 4080.025742960277,
+    "peak_gpu_memory_mb": 495.02734375,
+    "best_acc_pct": 11.2,
+    "final_test_loss": 2.3999207496643065,
+    "inference_latency_ms": 5.963408946990967,
+    "inference_fps": 21464.23314882448
+  }
+}

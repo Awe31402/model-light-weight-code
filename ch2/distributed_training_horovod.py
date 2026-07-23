@@ -181,7 +181,7 @@ def test(epoch):
 # 主训练循环
 def main():
     best_acc = 0
-    num_epochs = int(os.getenv('EPOCHS', '1'))
+    num_epochs = int(os.getenv('EPOCHS', '100'))
     for epoch in range(1, num_epochs + 1):
         train(epoch)
         acc = test(epoch)

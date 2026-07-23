@@ -41,12 +41,12 @@ transform_test = transforms.Compose([
 torchvision.datasets.CIFAR10._check_integrity = lambda self: True
 torchvision.datasets.CIFAR10._load_meta = lambda self: setattr(self, 'classes', [f'class_{i}' for i in range(10)])
 trainset = torchvision.datasets.CIFAR10(
-    root='./data', train=True, download=False, transform=transform_train)
+    root='./data', train=True, download=True, transform=transform_train)
 trainloader = torch.utils.data.DataLoader(
     trainset, batch_size=128, shuffle=True, num_workers=2)
 
 testset = torchvision.datasets.CIFAR10(
-    root='./data', train=False, download=False, transform=transform_test)
+    root='./data', train=False, download=True, transform=transform_test)
 testloader = torch.utils.data.DataLoader(
     testset, batch_size=100, shuffle=False, num_workers=2)
 
@@ -125,7 +125,7 @@ def test(epoch):
 
 # 主训练循环
 best_acc = 0
-num_epochs = int(os.getenv('EPOCHS', '1'))
+num_epochs = int(os.getenv('EPOCHS', '100'))
 for epoch in range(1, num_epochs + 1):
     train(epoch)
     acc = test(epoch)
