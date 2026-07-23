@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-DIR="/home/nvidia/model-lighweight-code"
+DIR="$PWD"
 echo "=== Setting up LLM Lightweighting Source Code Execution Environment ==="
 echo "Target directory: $DIR"
 
