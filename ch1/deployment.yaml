@@ -1,0 +1,64 @@
+# deployment.yaml
+# Kubernetes部署配置文件，用于部署Deepseek-V3模型服务
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deepseek-v3-deployment
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: deepseek-v3
+  template:
+    metadata:
+      labels:
+        app: deepseek-v3
+    spec:
+      containers:
+      - name: deepseek-v3-container
+        image: your_dockerhub_username/deepseek-v3:latest
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            memory: "16Gi"
+            cpu: "8"
+          limits:
+            memory: "32Gi"
+            cpu: "16"
+        env:
+        - name: MODEL_PATH
+          value: "/models/deepseek_v3"
+        - name: NUM_EXPERTS
+          value: "64"
+        volumeMounts:
+        - name: model-storage
+          mountPath: /models/deepseek_v3
+      volumes:
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: deepseek-v3-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deepseek-v3-service
+spec:
+  type: LoadBalancer
+  ports:
+  - port: 80
+    targetPort: 8000
+  selector:
+    app: deepseek-v3
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: deepseek-v3-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
