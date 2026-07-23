@@ -95,12 +95,60 @@ source .venv/bin/activate
 
 ---
 
-### 🔹 Chapter 3: Model Format Conversion (`ch3/`)
-- **ONNX, PyTorch & TensorRT Conversions**:
+### 🔹 Chapter 3: Model Format Conversion (`ch3/`) — ✅ Executed & Verified
+
+- **Cross-Platform ONNX Export & Inference (`ch3/onnx_cross_platform.py`)**:
+  - Exports PyTorch model to ONNX format and executes inference using ONNX Runtime, verifying numerical consistency ($<10^{-8}$).
+  ```bash
+  python ch3/onnx_cross_platform.py
+  ```
+
+- **Custom Autograd Operator ONNX Export (`ch3/model_compatibility.py`)**:
+  - Wraps PyTorch `torch.autograd.Function` custom operators (e.g. Swish activation) into `nn.Module` containers for ONNX conversion.
+  ```bash
+  python ch3/model_compatibility.py
+  ```
+
+- **TensorFlow SavedModel to ONNX Conversion (`ch3/model_format_conversion.py`)**:
+  - Converts TensorFlow SavedModel artifacts to ONNX using `tf2onnx` and compares inference outputs.
   ```bash
   python ch3/model_format_conversion.py
-  python ch3/pytorch_to_tensorrt_conversion.py
+  ```
+
+- **PyTorch to ONNX to TensorFlow Conversion (`ch3/model_conversion_implementation.py`)**:
+  - Complete end-to-end conversion pipeline from PyTorch $\rightarrow$ ONNX $\rightarrow$ TensorFlow SavedModel / TFLite using `onnx2tf`.
+  ```bash
+  python ch3/model_conversion_implementation.py
+  ```
+
+- **TensorFlow to PyTorch Conversion (`ch3/tensorflow_to_pytorch_conversion.py`)**:
+  - Converts TensorFlow SavedModel $\rightarrow$ ONNX $\rightarrow$ PyTorch model using `onnx2pytorch` with dynamic output tensor key resolution.
+  ```bash
+  python ch3/tensorflow_to_pytorch_conversion.py
+  ```
+
+- **Model Precision Loss & INT8 Quantization (`ch3/model_precision_loss.py`)**:
+  - Evaluates floating-point precision loss during format conversion and applies dynamic INT8 ONNX quantization.
+  ```bash
+  python ch3/model_precision_loss.py
+  ```
+
+- **ONNX Graph Operator Compatibility & Node Replacement (`ch3/onnx_compatibility.py`)**:
+  - Detects unsupported custom activation nodes in ONNX graphs, replaces them with standard ONNX operators, and converts to TensorFlow.
+  ```bash
   python ch3/onnx_compatibility.py
+  ```
+
+- **TensorFlow Lite Edge Optimization (`ch3/tensorflow_lite_edge_optimization.py`)**:
+  - Trains CNN model on MNIST, performs full TFLite INT8 post-training quantization, and runs TFLite edge interpreter inference.
+  ```bash
+  python ch3/tensorflow_lite_edge_optimization.py
+  ```
+
+- **PyTorch to TensorRT Conversion & GPU Inference (`ch3/pytorch_to_tensorrt_conversion.py`)**:
+  - Converts PyTorch $\rightarrow$ ONNX $\rightarrow$ TensorRT FP16 engine with dynamic shape optimization profiles and executes GPU inference via PyCUDA.
+  ```bash
+  python ch3/pytorch_to_tensorrt_conversion.py
   ```
 
 ---

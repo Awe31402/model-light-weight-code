@@ -15,6 +15,18 @@ sentencepiece
 onnx
 onnxruntime
 
+# TensorFlow Ecosystem (includes Keras, tf.lite, SavedModel API)
+tensorflow
+
+# Model Format Conversion Tools
+tf2onnx
+onnx-tf
+onnx2pytorch
+
+# TensorRT & CUDA (GPU acceleration, requires NVIDIA GPU + CUDA)
+tensorrt
+pycuda
+
 # Web Deployment & Serving
 fastapi
 uvicorn

@@ -64,7 +64,10 @@ def run_tf_model_inference(saved_model_dir, input_data):
     """
     model = tf.saved_model.load(saved_model_dir)
     infer = model.signatures["serving_default"]
-    tf_output = infer(tf.constant(input_data))['dense_2']
+    result = infer(tf.constant(input_data))
+    # Dynamically get the first output key (name varies across TF versions)
+    output_key = list(result.keys())[0]
+    tf_output = result[output_key]
     return tf_output.numpy()
 
 def run_onnx_model_inference(onnx_model_path, input_data):

@@ -35,7 +35,7 @@ def export_pytorch_to_onnx(model, dummy_input, onnx_path):
         dummy_input,                # 模型的输入
         onnx_path,                  # 保存ONNX模型的路径
         export_params=True,         # 是否导出训练好的参数
-        opset_version=11,           # ONNX的opset版本
+        opset_version=18,           # ONNX的opset版本
         do_constant_folding=True,   # 是否执行常量折叠优化
         input_names=['input'],      # 输入名称
         output_names=['output'],    # 输出名称

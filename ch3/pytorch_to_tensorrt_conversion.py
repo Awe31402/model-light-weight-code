@@ -78,7 +78,10 @@ def build_tensorrt_engine(onnx_model_path, engine_path, fp16_mode=True):
     """
     TRT_LOGGER = trt.Logger(trt.Logger.WARNING)
     builder = trt.Builder(TRT_LOGGER)
-    network = builder.create_network(1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH))
+    if hasattr(trt.NetworkDefinitionCreationFlag, 'EXPLICIT_BATCH'):
+        network = builder.create_network(1 << int(trt.NetworkDefinitionCreationFlag.EXPLICIT_BATCH))
+    else:
+        network = builder.create_network()
     parser = trt.OnnxParser(network, TRT_LOGGER)
 
     # 读取ONNX模型
@@ -89,22 +92,49 @@ def build_tensorrt_engine(onnx_model_path, engine_path, fp16_mode=True):
                 print(parser.get_error(error))
             return None
 
-    builder.max_workspace_size = 1 << 30  # 1GB
-    builder.max_batch_size = 1
-    if fp16_mode and builder.platform_has_fast_fp16:
-        builder.fp16_mode = True
-        print("启用FP16模式进行优化。")
+    config = builder.create_builder_config()
+    if hasattr(config, 'set_memory_pool_limit'):
+        config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, 1 << 30)
+    elif hasattr(builder, 'max_workspace_size'):
+        builder.max_workspace_size = 1 << 30
+
+    # Add optimization profile for dynamic inputs
+    profile = builder.create_optimization_profile()
+    for i in range(network.num_inputs):
+        inp = network.get_input(i)
+        name = inp.name
+        shape = inp.shape
+        min_s = tuple(s if s > 0 else 1 for s in shape)
+        opt_s = tuple(s if s > 0 else 1 for s in shape)
+        max_s = tuple(s if s > 0 else 16 for s in shape)
+        profile.set_shape(name, min_s, opt_s, max_s)
+    config.add_optimization_profile(profile)
+
+    if fp16_mode:
+        if hasattr(trt.BuilderFlag, 'FP16'):
+            config.set_flag(trt.BuilderFlag.FP16)
+            print("启用FP16模式进行优化。")
+        elif hasattr(builder, 'platform_has_fast_fp16') and builder.platform_has_fast_fp16:
+            builder.fp16_mode = True
+            print("启用FP16模式进行优化。")
+
+    if hasattr(builder, 'build_serialized_network'):
+        serialized_engine = builder.build_serialized_network(network, config)
+        if serialized_engine is None:
+            print("构建TensorRT引擎失败。")
+            return None
+        with trt.Runtime(TRT_LOGGER) as runtime:
+            engine = runtime.deserialize_cuda_engine(serialized_engine)
+        with open(engine_path, 'wb') as f:
+            f.write(serialized_engine)
     else:
-        print("FP16模式不可用，使用默认的FP32模式。")
+        engine = builder.build_cuda_engine(network)
+        if engine is None:
+            print("构建TensorRT引擎失败。")
+            return None
+        with open(engine_path, 'wb') as f:
+            f.write(engine.serialize())
 
-    engine = builder.build_cuda_engine(network)
-    if engine is None:
-        print("构建TensorRT引擎失败。")
-        return None
-
-    # 保存引擎到文件
-    with open(engine_path, 'wb') as f:
-        f.write(engine.serialize())
     print(f"TensorRT引擎已保存到 {engine_path}")
     return engine
 
@@ -128,17 +158,35 @@ def allocate_buffers(engine):
     inputs = []
     outputs = []
     stream = cuda.Stream()
-    for binding in engine:
-        size = trt.volume(engine.get_binding_shape(binding)) * engine.max_batch_size
-        dtype = trt.nptype(engine.get_binding_dtype(binding))
-        # 分配GPU内存
-        host_mem = cuda.pagelocked_empty(size, dtype)
-        device_mem = cuda.mem_alloc(host_mem.nbytes)
-        bindings.append(int(device_mem))
-        if engine.binding_is_input(binding):
-            inputs.append({'host': host_mem, 'device': device_mem})
-        else:
-            outputs.append({'host': host_mem, 'device': device_mem})
+
+    if hasattr(engine, 'num_io_tensors'):
+        for i in range(engine.num_io_tensors):
+            name = engine.get_tensor_name(i)
+            shape = engine.get_tensor_shape(name)
+            real_shape = tuple(s if s > 0 else 1 for s in shape)
+            dtype = trt.nptype(engine.get_tensor_dtype(name))
+            size = trt.volume(real_shape)
+            host_mem = cuda.pagelocked_empty(size, dtype)
+            device_mem = cuda.mem_alloc(host_mem.nbytes)
+            bindings.append(int(device_mem))
+            if engine.get_tensor_mode(name) == trt.TensorIOMode.INPUT:
+                inputs.append({'name': name, 'host': host_mem, 'device': device_mem, 'shape': real_shape})
+            else:
+                outputs.append({'name': name, 'host': host_mem, 'device': device_mem, 'shape': real_shape})
+    else:
+        for binding in engine:
+            batch_size = getattr(engine, 'max_batch_size', 1)
+            raw_shape = engine.get_binding_shape(binding)
+            real_shape = tuple(s if s > 0 else 1 for s in raw_shape)
+            size = trt.volume(real_shape) * (batch_size if batch_size > 0 else 1)
+            dtype = trt.nptype(engine.get_binding_dtype(binding))
+            host_mem = cuda.pagelocked_empty(size, dtype)
+            device_mem = cuda.mem_alloc(host_mem.nbytes)
+            bindings.append(int(device_mem))
+            if engine.binding_is_input(binding):
+                inputs.append({'name': binding, 'host': host_mem, 'device': device_mem, 'shape': real_shape})
+            else:
+                outputs.append({'name': binding, 'host': host_mem, 'device': device_mem, 'shape': real_shape})
     return inputs, outputs, bindings, stream
 
 def run_inference(engine, inputs, outputs, bindings, stream):
@@ -146,14 +194,18 @@ def run_inference(engine, inputs, outputs, bindings, stream):
     执行TensorRT推理
     """
     import pycuda.driver as cuda
-    # 将输入数据复制到GPU
     cuda.memcpy_htod_async(inputs[0]['device'], inputs[0]['host'], stream)
-    # 执行推理
     context = engine.create_execution_context()
-    context.execute_async_v2(bindings=bindings, stream_handle=stream.handle)
-    # 将输出数据从GPU复制回主机
+    if hasattr(context, 'execute_async_v3'):
+        for inp in inputs:
+            context.set_input_shape(inp['name'], inp['shape'])
+            context.set_tensor_address(inp['name'], int(inp['device']))
+        for out in outputs:
+            context.set_tensor_address(out['name'], int(out['device']))
+        context.execute_async_v3(stream_handle=stream.handle)
+    else:
+        context.execute_async_v2(bindings=bindings, stream_handle=stream.handle)
     cuda.memcpy_dtoh_async(outputs[0]['host'], outputs[0]['device'], stream)
-    # 同步流
     stream.synchronize()
     return outputs[0]['host']
 

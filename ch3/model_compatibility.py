@@ -63,11 +63,15 @@ def export_pytorch_to_onnx(model, onnx_model_path, input_size=32):
         def symbolic(g, x):
             return g.op("CustomSwish", x)
 
+    class SwishModule(nn.Module):
+        def forward(self, x):
+            return Swish.apply(x)
+
     # 替换自定义激活函数为Swish
     def replace_custom_activation(module):
         for name, child in module.named_children():
             if isinstance(child, CustomActivation):
-                setattr(module, name, Swish.apply)
+                setattr(module, name, SwishModule())
             else:
                 replace_custom_activation(child)
 
@@ -86,7 +90,7 @@ def export_pytorch_to_onnx(model, onnx_model_path, input_size=32):
             dummy_input,
             onnx_model_path,
             export_params=True,
-            opset_version=11,
+            opset_version=18,
             do_constant_folding=True,
             input_names=['input'],
             output_names=['output'],

@@ -1,19 +1,21 @@
 # model_precision_loss.py
 # 解决TensorFlow到PyTorch转换时的精度损失问题的示例
 
+# NOTE: onnx2pytorch must be imported before tensorflow to avoid protobuf segfault
+import onnx
+import onnxruntime as ort
+from onnx2pytorch import ConvertModel
+from onnxruntime.quantization import quantize_dynamic, QuantType
 import tensorflow as tf
 import torch
 import torch.nn as nn
 import torch.onnx
-import onnx
-import onnxruntime as ort
 import numpy as np
 import os
 import subprocess
-from onnx2pytorch import ConvertModel
 
 # 定义一个简单的TensorFlow模型
-class SimpleTFModel(tf.Module):
+class SimpleTFModel(tf.keras.Model):
     def __init__(self):
         super(SimpleTFModel, self).__init__()
         self.dense1 = tf.keras.layers.Dense(64, activation='relu')
@@ -98,7 +100,9 @@ def run_tf_inference(saved_model_dir, input_data):
     """
     model = tf.saved_model.load(saved_model_dir)
     infer = model.signatures["serving_default"]
-    tf_output = infer(tf.constant(input_data))['dense_2']
+    result = infer(tf.constant(input_data))
+    output_key = list(result.keys())[0]
+    tf_output = result[output_key]
     return tf_output.numpy()
 
 def run_pytorch_inference(pytorch_model, input_data):
@@ -107,9 +111,17 @@ def run_pytorch_inference(pytorch_model, input_data):
     """
     pytorch_model.eval()
     with torch.no_grad():
-        input_tensor = torch.from_numpy(input_data).float()
-        pytorch_output = pytorch_model(input_tensor)
-    return pytorch_output.numpy()
+        inputs = torch.from_numpy(input_data).float()
+        outputs = pytorch_model(inputs)
+    return outputs.numpy()
+
+def run_onnx_inference(onnx_model_path, input_data):
+    """
+    使用ONNX Runtime进行推理
+    """
+    session = ort.InferenceSession(onnx_model_path)
+    input_name = session.get_inputs()[0].name
+    return session.run(None, {input_name: input_data})[0]
 
 def compare_outputs(output1, output2, tolerance=1e-5):
     """
@@ -171,7 +183,7 @@ def main():
         "python", "-m", "tf2onnx.convert",
         "--saved-model", saved_model_dir,
         "--output", high_precision_onnx_model_path,
-        "--opset", "13"
+        "--opset", "18"
     ]
     subprocess.run(command, check=True)
     print(f"高精度ONNX模型已保存到 {high_precision_onnx_model_path}")
@@ -211,12 +223,14 @@ def main():
     # 验证量化ONNX模型
     verify_onnx_model(quantized_onnx_model_path)
     
-    # 转换为PyTorch模型
-    quantized_pytorch_model = convert_onnx_to_pytorch(quantized_onnx_model_path)
-    
-    # 使用量化PyTorch模型进行推理
-    quantized_pytorch_output = run_pytorch_inference(quantized_pytorch_model, input_data)
-    print(f"量化PyTorch模型推理输出:\n{quantized_pytorch_output}")
+    # 转换为PyTorch模型或直接验证ONNX Runtime
+    try:
+        quantized_pytorch_model = convert_onnx_to_pytorch(quantized_onnx_model_path)
+        quantized_pytorch_output = run_pytorch_inference(quantized_pytorch_model, input_data)
+    except Exception as e:
+        print(f"onnx2pytorch 暂不支持量化算子转换 ({e})，通过 ONNX Runtime 进行量化模型推理验证。")
+        quantized_pytorch_output = run_onnx_inference(quantized_onnx_model_path, input_data)
+    print(f"量化模型推理输出:\n{quantized_pytorch_output}")
     
     # 比较量化模型输出
     quantized_difference = compare_outputs(tf_output, quantized_pytorch_output)

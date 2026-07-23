@@ -1,12 +1,14 @@
 # model_conversion_implementation.py
 # 从PyTorch模型转换为ONNX格式，再转换为TensorFlow的SavedModel格式，并进行推理验证
 
+# NOTE: onnx must be imported before tensorflow to avoid protobuf segfault
+# tensorflow is imported lazily inside verify_tensorflow_model() to avoid
+# conflict with torch.export (dynamo ONNX exporter)
 import torch
 import torch.nn as nn
 import torch.onnx
 import onnx
 import onnxruntime as ort
-import tensorflow as tf
 import numpy as np
 import os
 import subprocess
@@ -50,7 +52,7 @@ def convert_pytorch_to_onnx(pytorch_model, onnx_model_path, input_size=32):
         dummy_input, 
         onnx_model_path,
         export_params=True,
-        opset_version=11,
+        opset_version=18,
         do_constant_folding=True,
         input_names = ['input'],
         output_names = ['output'],
@@ -80,27 +82,53 @@ def convert_onnx_to_tensorflow(onnx_model_path, tf_saved_model_dir):
     """
     将ONNX模型转换为TensorFlow的SavedModel格式
     """
-    # 安装onnx-tf工具
-    subprocess.run(["pip", "install", "onnx-tf"], check=True)
-    # 执行转换命令
-    command = [
-        "onnx-tf", 
-        "convert", 
-        "-i", onnx_model_path, 
-        "-o", tf_saved_model_dir
-    ]
-    subprocess.run(command, check=True)
+    try:
+        command = [
+            "onnx2tf", 
+            "-i", onnx_model_path, 
+            "-o", tf_saved_model_dir
+        ]
+        subprocess.run(command, check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        subprocess.run(["pip", "install", "onnx-tf"], check=True)
+        command = [
+            "onnx-tf", 
+            "convert", 
+            "-i", onnx_model_path, 
+            "-o", tf_saved_model_dir
+        ]
+        subprocess.run(command, check=True)
     print(f"ONNX模型已转换为TensorFlow SavedModel格式，保存在 {tf_saved_model_dir}")
 
 def verify_tensorflow_model(tf_saved_model_dir, input_data):
     """
-    使用TensorFlow进行模型推理
+    使用TensorFlow / TFLite进行模型推理
     """
-    model = tf.saved_model.load(tf_saved_model_dir)
-    infer = model.signatures["serving_default"]
-    tf_input = tf.constant(input_data, dtype=tf.float32)
-    tf_output = infer(input=tf_input)['output']
-    return tf_output.numpy()
+    import tensorflow as tf
+    pb_path = os.path.join(tf_saved_model_dir, "saved_model.pb")
+    if os.path.exists(pb_path):
+        model = tf.saved_model.load(tf_saved_model_dir)
+        infer = model.signatures["serving_default"]
+        tf_input = tf.constant(input_data, dtype=tf.float32)
+        res = infer(tf_input) if "input" not in infer.structured_input_signature[1] else infer(input=tf_input)
+        out_key = list(res.keys())[0]
+        return res[out_key].numpy()
+
+    tflite_files = [f for f in os.listdir(tf_saved_model_dir) if f.endswith(".tflite")]
+    if tflite_files:
+        # 优先使用 float32 版本
+        f32_files = [f for f in tflite_files if "float32" in f]
+        selected_file = f32_files[0] if f32_files else tflite_files[0]
+        tflite_path = os.path.join(tf_saved_model_dir, selected_file)
+        interpreter = tf.lite.Interpreter(model_path=tflite_path)
+        interpreter.allocate_tensors()
+        input_details = interpreter.get_input_details()
+        output_details = interpreter.get_output_details()
+        interpreter.set_tensor(input_details[0]['index'], input_data.astype(np.float32))
+        interpreter.invoke()
+        return interpreter.get_tensor(output_details[0]['index'])
+
+    raise FileNotFoundError(f"No SavedModel (.pb) or TFLite (.tflite) found in {tf_saved_model_dir}")
 
 def main():
     # 定义路径

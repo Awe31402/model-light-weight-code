@@ -1,15 +1,16 @@
 # tensorflow_to_pytorch_conversion.py
 # 从TensorFlow模型转换为PyTorch模型的实现示例
 
+# NOTE: onnx2pytorch must be imported before tensorflow to avoid protobuf segfault
+import onnx
+import onnxruntime as ort
+from onnx2pytorch import ConvertModel
 import tensorflow as tf
 import torch
 import torch.nn as nn
 import numpy as np
 import os
 import subprocess
-import onnx
-import onnxruntime as ort
-from onnx2pytorch import ConvertModel
 
 # 定义一个简单的TensorFlow模型
 class SimpleTFModel(tf.Module):
@@ -83,7 +84,9 @@ def run_tf_inference(saved_model_dir, input_data):
     """
     model = tf.saved_model.load(saved_model_dir)
     infer = model.signatures["serving_default"]
-    tf_output = infer(tf.constant(input_data))['dense_2']
+    result = infer(tf.constant(input_data))
+    output_key = list(result.keys())[0]
+    tf_output = result[output_key]
     return tf_output.numpy()
 
 def run_pytorch_inference(pytorch_model, input_data):
