@@ -66,13 +66,23 @@ def run_inference(interpreter, input_data):
 
 # 测量推理时间
 num_runs = 100
+
+# 测量 FP32 原始模型推理时间
 start_time = time.time()
 for _ in range(num_runs):
-    output = run_inference(interpreter, input_data)
+    output_fp32 = model_fp32(input_data, training=False)
+end_time = time.time()
+time_fp32 = end_time - start_time
+
+# 测量 INT8 TFLite 模型推理时间
+start_time = time.time()
+for _ in range(num_runs):
+    output_int8 = run_inference(interpreter, input_data)
 end_time = time.time()
 time_int8 = end_time - start_time
 
 # 输出结果
 print(f"FP32模型大小: {size_fp32:.2f} MB")
 print(f"INT8模型大小: {size_int8:.2f} MB")
+print(f"FP32模型推理时间（{num_runs}次）: {time_fp32:.4f} 秒")
 print(f"INT8模型推理时间（{num_runs}次）: {time_int8:.4f} 秒")
