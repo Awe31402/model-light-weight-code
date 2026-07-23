@@ -1,0 +1,28 @@
+# Core Machine Learning & Deep Learning Frameworks
+numpy>=1.24.0
+torch
+torchvision
+torchaudio
+
+# LLM & Transformer Ecosystem
+transformers>=4.30.0
+datasets
+accelerate
+tokenizers
+sentencepiece
+
+# Model Conversion & Graph Optimization
+onnx
+onnxruntime
+
+# Web Deployment & Serving
+fastapi
+uvicorn
+requests
+
+# Data Processing & Utilities
+pandas
+scipy
+jieba
+nvitop
+pypdf

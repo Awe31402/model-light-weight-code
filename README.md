@@ -1,0 +1,154 @@
+# LLM Lightweighting Techniques — Code Execution & Environment Guide
+
+This repository contains the converted and categorized source code for the **LLM Lightweighting Techniques** book, organized into chapter folders (`ch1` to `ch10`).
+
+---
+
+## 🚀 1. Quick Start: Environment Setup
+
+An automated setup script and virtual environment setup have been prepared for you.
+
+### Option A: Using the Automated Setup Script
+Run the setup script to create a `.venv` virtual environment and install all required dependencies (`torch`, `transformers`, `onnx`, `fastapi`, `datasets`, etc.):
+
+```bash
+bash setup_environment.sh
+```
+
+### Option B: Manual Virtual Environment Activation
+Once installed, activate the Python virtual environment at any time:
+
+```bash
+source .venv/bin/activate
+```
+
+---
+
+## 📁 2. Chapter Overview & Execution Examples
+
+### 🔹 Chapter 1: Model Deployment & Kubernetes Infrastructure (`ch1/`)
+- **FastAPI Deployment**:
+  ```bash
+  source .venv/bin/activate
+  python ch1/deploy_deepseek_v3.py
+  ```
+- **Cloud & Model Maintenance**:
+  ```bash
+  python ch1/cloud_server.py
+  python ch1/model_maintenance.py
+  ```
+
+---
+
+### 🔹 Chapter 2: Model Compression, Training & Inference Acceleration (`ch2/`)
+- **Mixed Precision Training**:
+  ```bash
+  python ch2/mixed_precision_training.py
+  ```
+- **Inference Servers & Batching**:
+  ```bash
+  python ch2/inference_server.py
+  python ch2/batch_inference_server.py
+  python ch2/dynamic_batch_inference_server.py
+  ```
+
+---
+
+### 🔹 Chapter 3: Model Format Conversion (`ch3/`)
+- **ONNX, PyTorch & TensorRT Conversions**:
+  ```bash
+  python ch3/model_format_conversion.py
+  python ch3/pytorch_to_tensorrt_conversion.py
+  python ch3/onnx_compatibility.py
+  ```
+
+---
+
+### 🔹 Chapter 4: Computation Graph Optimization (`ch4/`)
+- **Operator Fusion & Memory Layout**:
+  ```bash
+  python ch4/operator_fusion_benchmark.py
+  python ch4/gradient_checkpointing_memory_sharing.py
+  ```
+
+---
+
+### 🔹 Chapter 5: Quantization, Distillation & Pruning (`ch5/`)
+- **Quantization & Network Pruning**:
+  ```bash
+  python ch5/quantization_fixed_vs_float.py
+  python ch5/weight_and_structure_pruning.py
+  python ch5/binarized_network_training.py
+  ```
+
+---
+
+### 🔹 Chapter 6: Edge Learning & Inference Engine Optimization (`ch6/`)
+- **Federated Learning & Dynamic Batching**:
+  ```bash
+  python ch6/federated_learning_privacy_aggregation.py
+  python ch6/dynamic_batching.py
+  python ch6/gpu_cpu_heterogeneous_computing.py
+  ```
+
+---
+
+### 🔹 Chapter 7: High-Performance Operator Libraries (`ch7/`)
+- **cuDNN & MKL-DNN Acceleration**:
+  ```bash
+  python ch7/cudnn_operator_acceleration.py
+  python ch7/mkldnn_operator_implementation.py
+  ```
+
+---
+
+### 🔹 Chapter 8: High-Performance Custom Operators I (`ch8/`)
+- **ARM NEON SIMD Convolution (C & Python)**:
+  ```bash
+  # Compile C shared library
+  gcc -shared -o libconv2d_neon.so -fPIC ch8/conv2d_neon.c
+  # Run Python wrapper
+  python ch8/conv2d_neon.py
+  ```
+- **CUDA Matrix Multiplication (`.cu`)**:
+  ```bash
+  nvcc ch8/cuda_matrix_mul.cu -o cuda_matrix_mul
+  ./cuda_matrix_mul
+  ```
+- **Vulkan Compute & Graphics Pipelines (`.cpp`)**:
+  ```bash
+  g++ -std=c++17 ch8/VulkanComputeIncrement.cpp -o VulkanComputeIncrement -lvulkan
+  ./VulkanComputeIncrement
+  ```
+
+---
+
+### 🔹 Chapter 9: High-Performance Custom Operators II (`ch9/`)
+- **YVM Hardware Abstraction Layer (`.cpp`)**:
+  ```bash
+  g++ -std=c++17 -pthread ch9/YVMHardwareAdapt.cpp -o YVMHardwareAdapt
+  ./YVMHardwareAdapt
+  ```
+- **TIK Operator Acceleration**:
+  ```bash
+  python ch9/tik_conv_matmul_acceleration.py
+  ```
+
+---
+
+### 🔹 Chapter 10: DeepSeek-V3 Case Study (`ch10/`)
+- **Architecture, DualPipe & All-to-All Communication**:
+  ```bash
+  python ch10/deepseek_v3_architecture.py
+  python ch10/deepseek_v3_dualpipe.py
+  python ch10/deepseek_v3_aux_loss_free_load_balancing.py
+  python ch10/alltoall_example.py
+  ```
+
+---
+
+## 🛠️ System Requirements
+- **OS**: Linux (Ubuntu 20.04 / 22.04 / 24.04 recommended)
+- **Python**: 3.10+
+- **GPU Acceleration**: NVIDIA GPU with CUDA 11.8+ / 12.x / 13.x driver
+- **C/C++ Compilers**: GCC / G++ 11+, NVCC (for CUDA compilation)
