@@ -26,7 +26,7 @@ class SimpleCNN(nn.Module):
         self.conv2 = nn.Conv2d(in_channels=8, out_channels=16, kernel_size=3, padding=1)
         
         # 第1层全连接
-        self.fc1 = nn.Linear(16 * 8 * 8, 64)
+        self.fc1 = nn.Linear(16 * 4 * 4, 64)
         # 第2层全连接
         self.fc2 = nn.Linear(64, num_classes)
         
@@ -186,4 +186,7 @@ if __name__ == '__main__':
     train_model(model, train_data, train_labels, epochs=3, batch_size=64)
     
     # 微调后再次测试
-    p_total_final, p_zero_final, p_ratio_final = count_spars
+    p_total_final, p_zero_final, p_ratio_final = count_sparsity(model)
+    acc_final = test_model(model, test_data, test_labels)
+    print(f"微调后最终模型准确率: {acc_final:.2f}%")
+    print(f"微调后模型参数: 总数={p_total_final}, 零参数={p_zero_final}, 稀疏率={p_ratio_final:.2f}%\n")

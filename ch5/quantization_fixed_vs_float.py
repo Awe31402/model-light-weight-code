@@ -3,6 +3,8 @@ import torch
 import torch.nn as nn
 import torch.quantization
 import time
+import os
+import copy
 
 # 定义一个简单的卷积神经网络
 class SimpleCNN(nn.Module):
@@ -15,7 +17,7 @@ class SimpleCNN(nn.Module):
     def forward(self, x):
         x = self.conv(x)
         x = self.relu(x)
-        x = x.view(x.size(0), -1)
+        x = x.reshape(x.size(0), -1)
         x = self.fc(x)
         return x
 
@@ -33,43 +35,44 @@ model_int8 = torch.quantization.quantize_dynamic(
 model_int8.eval()
 
 # 浮点量化（Float16）
-model_fp16 = model_fp32.half()
+model_fp16 = copy.deepcopy(model_fp32).half()
 model_fp16.eval()
 
 # 测量模型大小
 def get_model_size(model):
     torch.save(model.state_dict(), "temp.p")
     size = os.path.getsize("temp.p") / 1e6  # MB
-    os.remove("temp.p")
+    if os.path.exists("temp.p"):
+        os.remove("temp.p")
     return size
-
-import os
 
 size_fp32 = get_model_size(model_fp32)
 size_int8 = get_model_size(model_int8)
 size_fp16 = get_model_size(model_fp16)
 
 # 测量推理时间
-def measure_inference_time(model, input_tensor, dtype=torch.float32):
-    model = model.to('cuda')
-    input_tensor = input_tensor.to('cuda').to(dtype)
+def measure_inference_time(model, input_tensor, device='cpu', dtype=torch.float32):
+    model = model.to(device)
+    inp = input_tensor.to(device).to(dtype)
     with torch.no_grad():
-        torch.cuda.synchronize()
+        if device == 'cuda':
+            torch.cuda.synchronize()
         start_time = time.time()
         for _ in range(100):
-            output = model(input_tensor)
-        torch.cuda.synchronize()
+            output = model(inp)
+        if device == 'cuda':
+            torch.cuda.synchronize()
         end_time = time.time()
     return end_time - start_time
 
-time_fp32 = measure_inference_time(model_fp32, input_tensor, torch.float32)
-time_int8 = measure_inference_time(model_int8, input_tensor, torch.float32)  # INT8模型输入仍为float
-time_fp16 = measure_inference_time(model_fp16, input_tensor, torch.float16)
+time_fp32 = measure_inference_time(model_fp32, input_tensor, device='cpu', dtype=torch.float32)
+time_int8 = measure_inference_time(model_int8, input_tensor, device='cpu', dtype=torch.float32)
+time_fp16 = measure_inference_time(model_fp16, input_tensor, device='cuda', dtype=torch.float16)
 
 # 比较输出一致性
 output_fp32 = model_fp32(input_tensor)
 output_int8 = model_int8(input_tensor)
-output_fp16 = model_fp16(input_tensor.half())
+output_fp16 = model_fp16(input_tensor.cuda().half()).cpu()
 
 diff_int8 = torch.abs(output_fp32 - output_int8.float()).max().item()
 diff_fp16 = torch.abs(output_fp32 - output_fp16.float()).max().item()

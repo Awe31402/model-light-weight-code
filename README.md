@@ -217,12 +217,66 @@ source .venv/bin/activate
 
 ---
 
-### 🔹 Chapter 5: Quantization, Distillation & Pruning (`ch5/`)
-- **Quantization & Network Pruning**:
+### 🔹 Chapter 5: Quantization, Distillation & Pruning (`ch5/`) — ✅ Executed & Verified
+
+- **Fixed-Point vs Floating-Point Quantization (`ch5/quantization_fixed_vs_float.py`)**:
+  - Compares model storage footprint and inference execution speeds across FP32, PyTorch dynamic INT8, and FP16 models.
   ```bash
   python ch5/quantization_fixed_vs_float.py
+  ```
+
+- **Quantization Accuracy Loss Evaluation (`ch5/quantization_accuracy_loss.py`)**:
+  - Trains CNN on CIFAR-10, applies `fbgemm` static post-training quantization, and measures accuracy drift.
+  ```bash
+  python ch5/quantization_accuracy_loss.py
+  ```
+
+- **TensorFlow Lite Post-Training Quantization (`ch5/tflite_quantization.py`)**:
+  - Quantizes Keras SavedModel to TFLite INT8 format, achieving $1.00\text{ MB} \rightarrow 0.09\text{ MB}$ footprint compression.
+  ```bash
+  python ch5/tflite_quantization.py
+  ```
+
+- **Knowledge Distillation Loss & Training (`ch5/distillation_loss_training.py`)**:
+  - Implements KL-divergence distillation loss ($\mathcal{L}_{\text{KD}}$) with soft logits and temperature scaling ($\tau=4.0$).
+  ```bash
+  python ch5/distillation_loss_training.py
+  ```
+
+- **Teacher Model Selection in Distillation (`ch5/distillation_teacher_selection.py`)**:
+  - Evaluates teacher candidates based on accuracy and capacity to select optimal teacher models for student distillation.
+  ```bash
+  python ch5/distillation_teacher_selection.py
+  ```
+
+- **Network Pruning Principles (`ch5/pruning_principles.py`)**:
+  - Demonstrates $L_1$-norm unstructured parameter pruning using PyTorch `torch.nn.utils.prune`.
+  ```bash
+  python ch5/pruning_principles.py
+  ```
+
+- **Weight-Based & Structural Pruning (`ch5/weight_and_structure_pruning.py`)**:
+  - Combines unstructured weight pruning ($30\%$) and structured channel/filter pruning ($25\%$) followed by fine-tuning recovery.
+  ```bash
   python ch5/weight_and_structure_pruning.py
+  ```
+
+- **Pruning Accuracy Recovery & Fine-Tuning (`ch5/pruning_accuracy_recovery.py`)**:
+  - Evaluates accuracy recovery cycles through iterative pruning and mask removal during fine-tuning epochs.
+  ```bash
+  python ch5/pruning_accuracy_recovery.py
+  ```
+
+- **Binarized Neural Network Training (`ch5/binarized_network_training.py`)**:
+  - Trains 1-bit BNN with Straight-Through Estimator (STE) autograd functions for sign activation ($\text{sign}(x)$).
+  ```bash
   python ch5/binarized_network_training.py
+  ```
+
+- **Binarization Impact & Efficiency Analysis (`ch5/binarization_impact_analysis.py`)**:
+  - Benchmarks bitwise XNOR/Popcount potential against standard 32-bit floating-point forward operations.
+  ```bash
+  python ch5/binarization_impact_analysis.py
   ```
 
 ---

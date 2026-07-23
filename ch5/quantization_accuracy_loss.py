@@ -22,10 +22,11 @@ class SimpleCNN(nn.Module):
         x = self.quant(x)
         x = self.conv1(x)
         x = self.relu1(x)
+        x = nn.functional.max_pool2d(x, 2)
         x = self.conv2(x)
         x = self.relu2(x)
         x = nn.functional.max_pool2d(x, 2)
-        x = x.view(x.size(0), -1)
+        x = x.reshape(x.size(0), -1)
         x = self.fc(x)
         x = self.dequant(x)
         return x
