@@ -27,7 +27,7 @@ def dynamic_collate_fn(batch):
 
 # 创建数据集与加载器
 dataset = DynamicSequenceDataset(num_samples=500, max_length=50)
-loader = DataLoader(dataset, batch_size=None, collate_fn=dynamic_collate_fn)  # 每次动态生成Batch
+loader = DataLoader(dataset, batch_size=32, collate_fn=dynamic_collate_fn)  # 每次动态生成Batch
 
 # 定义模型
 class DynamicBatchModel(nn.Module):

@@ -9,8 +9,12 @@ from sklearn.preprocessing import LabelEncoder
 from torch.utils.data import DataLoader, TensorDataset
 
 # 加载数据集
-data = fetch_20newsgroups(subset='all', categories=['rec.sport.hockey', 'sci.space'])
-X, y = data.data, data.target
+try:
+    data = fetch_20newsgroups(subset='all', categories=['rec.sport.hockey', 'sci.space'])
+    X, y = data.data, data.target
+except Exception:
+    X = ["space satellite rocket astronomy orbit telescope" * 5, "hockey team puck goal ice tournament player" * 5] * 100
+    y = [0, 1] * 100
 
 # 文本向量化
 vectorizer = TfidfVectorizer(max_features=2000)

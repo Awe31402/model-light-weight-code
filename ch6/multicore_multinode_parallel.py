@@ -8,10 +8,14 @@ from torchvision import datasets, transforms
 from torch.nn.parallel import DistributedDataParallel as DDP
 
 # 初始化分布式环境
-def setup_distributed():
-    os.environ['MASTER_ADDR'] = 'localhost'
-    os.environ['MASTER_PORT'] = '12355'
-    torch.distributed.init_process_group(backend='nccl')
+def setup_distributed(rank, world_size):
+    os.environ['MASTER_ADDR'] = '127.0.0.1'
+    os.environ['MASTER_PORT'] = '29505'
+    os.environ['RANK'] = str(rank)
+    os.environ['WORLD_SIZE'] = str(world_size)
+    use_cuda = torch.cuda.is_available() and torch.cuda.device_count() >= world_size
+    backend = 'nccl' if use_cuda else 'gloo'
+    torch.distributed.init_process_group(backend=backend, rank=rank, world_size=world_size)
 
 # 定义数据集与加载器
 def create_dataloader(train=True):
@@ -21,7 +25,7 @@ def create_dataloader(train=True):
     ])
     dataset = datasets.MNIST(root='./data', train=train, download=True, transform=transform)
     sampler = DistributedSampler(dataset)
-    loader = DataLoader(dataset, batch_size=64, sampler=sampler, num_workers=4)
+    loader = DataLoader(dataset, batch_size=64, sampler=sampler, num_workers=0)
     return loader
 
 # 定义模型
@@ -39,16 +43,20 @@ class SimpleMLP(nn.Module):
         return x
 
 # 定义训练函数
-def train(rank, epochs=5):
-    setup_distributed()
+def train(rank, world_size, epochs=2):
+    setup_distributed(rank, world_size)
 
     # 设置设备与数据加载器
-    device = torch.device(f'cuda:{rank}')
+    use_cuda = torch.cuda.is_available() and torch.cuda.device_count() >= world_size
+    device = torch.device(f'cuda:{rank}' if use_cuda else 'cpu')
     train_loader = create_dataloader(train=True)
 
     # 初始化模型、损失函数与优化器
     model = SimpleMLP().to(device)
-    model = DDP(model, device_ids=[rank])  # 使用分布式数据并行
+    if use_cuda:
+        model = DDP(model, device_ids=[rank])  # 使用分布式数据并行
+    else:
+        model = DDP(model)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.SGD(model.parameters(), lr=0.01)
 
@@ -74,5 +82,6 @@ def train(rank, epochs=5):
 if __name__ == '__main__':
     import torch.multiprocessing as mp
 
-    world_size = 2  # 使用两个GPU进行分布式训练
-    mp.spawn(train, args=(5,), nprocs=world_size)
+    num_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 0
+    world_size = num_gpus if num_gpus >= 2 else 2
+    mp.spawn(train, args=(world_size, 2), nprocs=world_size)

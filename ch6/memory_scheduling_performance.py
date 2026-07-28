@@ -21,14 +21,15 @@ class DynamicBatchLoader(DataLoader):
         super().__init__(dataset, batch_size=base_batch_size, **kwargs)
         self.base_batch_size = base_batch_size
         self.max_memory_usage = max_memory_usage
+        self.current_batch_size = base_batch_size
 
     def adjust_batch_size(self):
         # 根据当前显存使用情况调整批量大小
-        memory_allocated = torch.cuda.memory_allocated() / torch.cuda.get_device_properties(0).total_memory
+        memory_allocated = torch.cuda.memory_allocated() / (torch.cuda.get_device_properties(0).total_memory if torch.cuda.is_available() else 1)
         if memory_allocated > self.max_memory_usage:
-            self.batch_size = max(1, self.batch_size // 2)
+            self.current_batch_size = max(1, self.current_batch_size // 2)
         else:
-            self.batch_size = self.base_batch_size
+            self.current_batch_size = self.base_batch_size
 
 # 创建动态批量大小加载器
 train_loader = DynamicBatchLoader(train_dataset, shuffle=True, num_workers=2)
@@ -76,7 +77,7 @@ def train_model(model, loader, epochs=5):
             total_loss += loss.item()
 
             if (batch_idx + 1) % 100 == 0:
-                print(f"Epoch {epoch+1}, Batch {batch_idx+1}, Loss: {loss.item():.4f}, Batch Size: {loader.batch_size}")
+                print(f"Epoch {epoch+1}, Batch {batch_idx+1}, Loss: {loss.item():.4f}, Batch Size: {loader.current_batch_size}")
         print(f"Epoch {epoch+1}/{epochs}, Total Loss: {total_loss:.4f}")
 
 # 测试函数

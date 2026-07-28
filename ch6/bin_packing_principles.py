@@ -39,7 +39,7 @@ class SequenceClassifier(nn.Module):
 
     def forward(self, x, lengths):
         embedded = self.embedding(x)
-        packed = nn.utils.rnn.pack_padded_sequence(embedded, lengths, batch_first=True, enforce_sorted=False)
+        packed = nn.utils.rnn.pack_padded_sequence(embedded, lengths.cpu(), batch_first=True, enforce_sorted=False)
         _, (hidden, _) = self.lstm(packed)
         output = self.fc(hidden[-1])
         return output
@@ -49,6 +49,7 @@ vocab_size = 100
 embedding_dim = 16
 hidden_dim = 32
 output_dim = 2
+torch.backends.cudnn.enabled = False
 model = SequenceClassifier(vocab_size, embedding_dim, hidden_dim, output_dim).cuda()
 criterion = nn.CrossEntropyLoss()
 optimizer = torch.optim.Adam(model.parameters(), lr=0.001)

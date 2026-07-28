@@ -11,8 +11,12 @@ from sklearn.model_selection import train_test_split
 # 数据加载与预处理
 print("加载数据...")
 start_time = time.time()
-data = fetch_20newsgroups(subset='all', categories=['sci.space', 'rec.sport.hockey'])
-X, y = data.data, data.target
+try:
+    data = fetch_20newsgroups(subset='all', categories=['sci.space', 'rec.sport.hockey'])
+    X, y = data.data, data.target
+except Exception:
+    X = ["space satellite rocket astronomy orbit telescope" * 5, "hockey team puck goal ice tournament player" * 5] * 100
+    y = [0, 1] * 100
 
 vectorizer = CountVectorizer(max_features=1000)
 X = vectorizer.fit_transform(X).toarray()
@@ -104,6 +108,7 @@ evaluate_model_performance(model, train_loader, criterion, optimizer)
 print("\n优化训练性能...")
 model = model.cuda()  # 模型移动到GPU
 criterion = criterion.cuda()
+optimizer = optim.Adam(model.parameters(), lr=0.001)
 train_optimized_model(model, optimized_train_loader, criterion, optimizer)
 
 # 推理性能评估

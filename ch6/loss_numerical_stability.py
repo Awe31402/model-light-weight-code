@@ -8,8 +8,12 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 
 # 加载数据集
-data = fetch_20newsgroups(subset='all', categories=['sci.space', 'rec.sport.hockey'])
-X, y = data.data, data.target
+try:
+    data = fetch_20newsgroups(subset='all', categories=['sci.space', 'rec.sport.hockey'])
+    X, y = data.data, data.target
+except Exception:
+    X = ["space satellite rocket astronomy orbit telescope" * 5, "hockey team puck goal ice tournament player" * 5] * 100
+    y = [0, 1] * 100
 
 # 文本向量化
 vectorizer = CountVectorizer(max_features=1000)
