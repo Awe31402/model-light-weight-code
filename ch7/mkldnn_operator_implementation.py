@@ -2,6 +2,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import torch.utils.mkldnn as mkldnn_utils
 import time
 
 # 检查是否支持MKLDNN
@@ -28,7 +29,8 @@ class SimpleCNN(nn.Module):
         x = F.relu(x)
         # 池化操作
         x = self.pool1(x)
-        # 展平操作
+        # 转换为稠密张量后展平（MKLDNN张量不支持view）
+        x = x.to_dense()
         x = x.view(x.size(0), -1)
         # 全连接层
         x = self.fc1(x)
@@ -36,9 +38,6 @@ class SimpleCNN(nn.Module):
 
 # 初始化模型
 model = SimpleCNN()
-
-# 启用MKLDNN加速
-model.to_mkldnn()
 
 # 定义损失函数和优化器
 criterion = nn.CrossEntropyLoss()
@@ -48,17 +47,12 @@ optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 batch_size = 64
 input_data = torch.randn(batch_size, 1, 28, 28)  # 输入数据大小为[64, 1, 28, 28]
 target_labels = torch.randint(0, 10, (batch_size,))  # 目标标签大小为[64]
-
-# 将输入数据和模型移动到MKLDNN设备
-input_data = input_data.to_mkldnn()
 target_labels = target_labels.to(torch.long)  # 目标标签需要是长整型
 
-# 训练过程
+# 训练过程（常规FP32模型，MKLDNN融合模型仅支持推理，不支持反向传播）
 def train(model, input_data, target_labels, criterion, optimizer):
     # 前向传播
     outputs = model(input_data)
-    # 将输出转换回CPU上的Tensor
-    outputs = outputs.to_dense()
     # 计算损失
     loss = criterion(outputs, target_labels)
     # 反向传播
@@ -72,28 +66,32 @@ def train(model, input_data, target_labels, criterion, optimizer):
 loss_value = train(model, input_data, target_labels, criterion, optimizer)
 print(f"训练损失: {loss_value}")
 
-# 测试MKLDNN加速效果
+# 测试MKLDNN加速效果（推理阶段）
 import time
 
+# 推理函数
+def infer(model, input_data):
+    with torch.no_grad():
+        outputs = model(input_data)
+    return outputs
+
 # 禁用MKLDNN加速
-model_no_mkldnn = SimpleCNN()
+model_no_mkldnn = SimpleCNN().eval()
 input_data_no_mkldnn = torch.randn(batch_size, 1, 28, 28)
-target_labels_no_mkldnn = torch.randint(0, 10, (batch_size,)).to(torch.long)
 
 start_time = time.time()
-train(model_no_mkldnn, input_data_no_mkldnn, target_labels_no_mkldnn, criterion, optimizer)
+infer(model_no_mkldnn, input_data_no_mkldnn)
 no_mkldnn_time = time.time() - start_time
 
-# 启用MKLDNN加速
-model_mkldnn = SimpleCNN().to_mkldnn()
+# 启用MKLDNN加速（torch.utils.mkldnn.to_mkldnn 将模型转换为MKLDNN融合推理模型）
+model_mkldnn = mkldnn_utils.to_mkldnn(SimpleCNN().eval())
 input_data_mkldnn = torch.randn(batch_size, 1, 28, 28).to_mkldnn()
-target_labels_mkldnn = torch.randint(0, 10, (batch_size,)).to(torch.long)
 
 start_time = time.time()
-train(model_mkldnn, input_data_mkldnn, target_labels_mkldnn, criterion, optimizer)
+infer(model_mkldnn, input_data_mkldnn)
 mkldnn_time = time.time() - start_time
 
 # 输出结果
-print(f"禁用MKLDNN时的训练时间: {no_mkldnn_time:.4f}秒")
-print(f"启用MKLDNN时的训练时间: {mkldnn_time:.4f}秒")
+print(f"禁用MKLDNN时的推理时间: {no_mkldnn_time:.4f}秒")
+print(f"启用MKLDNN时的推理时间: {mkldnn_time:.4f}秒")
 print(f"MKLDNN加速比: {no_mkldnn_time / mkldnn_time:.2f}x")
